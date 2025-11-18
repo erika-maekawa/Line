@@ -43,7 +43,7 @@ export default function ReservationListPage() {
         );
 
         if (!Array.isArray(sheetData)) {
-          console.error("api/sheets 응답이 배열이 아닙니다:", sheetData);
+          console.error("配列ではないです：", sheetData);
           setData([]);
           return;
         }
@@ -135,13 +135,26 @@ export default function ReservationListPage() {
             <tr key={row.id}>
               <td style={tdStyle}>
                 {(() => {
-                  const parts = row.time?.split(" ");
-                  if (!parts || parts.length < 2) return row.time;
-                  const [date, time] = parts;
+                  if (!row.time) return row.time;
+
+                  // "2025/11/17 9:30:00" などの形式を分解
+                  const [date, time] = row.time.split(" ");
+
+                  if (!date || !time) return row.time;
+
+                  // 時刻部分 "9:30:00" → ["9", "30", "00"]
+                  const [hourStr, minuteStr] = time.split(":");
+
+                  // 2桁にゼロ埋め
+                  const hour = hourStr.padStart(2, "0"); // ← 9 → 09
+                  const minute = minuteStr.padStart(2, "0");
+
+                  const formattedTime = `${hour}:${minute}`;
+
                   return (
                     <>
                       <div>{date}</div>
-                      <div style={{ fontSize: "15px" }}>{time.slice(0, 5)}</div>
+                      <div style={{ fontSize: "15px" }}>{formattedTime}</div>
                     </>
                   );
                 })()}
@@ -174,14 +187,16 @@ export default function ReservationListPage() {
               </td>
               <td style={tdStyle}>{row.status}</td>
               <td style={tdStyle}>
-                <button
-                  style={editBtn}
-                  onClick={() =>
-                    (window.location.href = `/reservation/${row.id}`)
-                  }
-                >
-                  修正
-                </button>
+                {row.status !== "送信済み" && (
+                  <button
+                    style={editBtn}
+                    onClick={() =>
+                      (window.location.href = `/reservation/${row.id}`)
+                    }
+                  >
+                    修正
+                  </button>
+                )}
               </td>
               <td style={tdStyle}>
                 <button
